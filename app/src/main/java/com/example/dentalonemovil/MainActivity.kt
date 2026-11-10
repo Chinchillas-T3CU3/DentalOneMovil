@@ -1,20 +1,45 @@
 package com.example.dentalonemovil
 
 import android.os.Bundle
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import androidx.fragment.app.Fragment
+import com.example.dentalonemovil.databinding.ActivityMainBinding
+import com.example.dentalonemovil.ui.appointments.AppointmentsFragment
+import com.example.dentalonemovil.ui.applySystemBarsPadding
+import com.example.dentalonemovil.ui.enableLightEdgeToEdge
+import com.example.dentalonemovil.ui.payments.PaymentsFragment
 
+/** Pantalla principal con los dos módulos: Citas y Pagos. */
 class MainActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityMainBinding
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContentView(R.layout.activity_main)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
+        enableLightEdgeToEdge()
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        binding.root.applySystemBarsPadding()
+
+        binding.bottomNav.setOnItemSelectedListener { item ->
+            when (item.itemId) {
+                R.id.nav_appointments -> show(AppointmentsFragment())
+                R.id.nav_payments -> show(PaymentsFragment())
+                else -> return@setOnItemSelectedListener false
+            }
+            true
         }
+        // Tocar la pestaña que ya está abierta no la vuelve a crear.
+        binding.bottomNav.setOnItemReselectedListener { }
+
+        if (savedInstanceState == null) {
+            show(AppointmentsFragment())
+        }
+    }
+
+    private fun show(fragment: Fragment) {
+        supportFragmentManager.beginTransaction()
+            .replace(R.id.fragment_container, fragment)
+            .commit()
     }
 }

@@ -1,8 +1,34 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.DentalOneMovil" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+    <!-- Tema claro con la paleta del sitio web (navy, terracota y verde azulado). -->
+    <style name="Base.Theme.DentalOneMovil" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/terracotta</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/terracotta_soft</item>
+        <item name="colorOnPrimaryContainer">@color/navy</item>
+        <item name="colorSecondary">@color/teal</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorSecondaryContainer">@color/mint</item>
+        <item name="colorOnSecondaryContainer">@color/navy</item>
+        <item name="colorError">@color/danger</item>
+        <item name="android:colorBackground">@color/background</item>
+        <item name="colorOnBackground">@color/navy</item>
+        <item name="colorSurface">@color/card</item>
+        <item name="colorOnSurface">@color/navy</item>
+        <item name="colorSurfaceVariant">@color/mint</item>
+        <item name="colorOnSurfaceVariant">@color/muted</item>
+        <item name="colorSurfaceBright">@color/card</item>
+        <item name="colorSurfaceDim">#FFDCE5E2</item>
+        <item name="colorSurfaceContainerLowest">@color/white</item>
+        <item name="colorSurfaceContainerLow">@color/card</item>
+        <item name="colorSurfaceContainer">@color/background</item>
+        <item name="colorSurfaceContainerHigh">#FFEEF3F1</item>
+        <item name="colorSurfaceContainerHighest">@color/mint</item>
+        <item name="colorOutline">@color/border_input</item>
+        <item name="colorOutlineVariant">@color/border</item>
+
+        <item name="materialButtonStyle">@style/Widget.DentalOne.Button</item>
+        <item name="materialCardViewStyle">@style/Widget.DentalOne.Card</item>
+        <item name="textInputStyle">@style/Widget.DentalOne.TextInputLayout</item>
     </style>
 
     <style name="Theme.DentalOneMovil" parent="Base.Theme.DentalOneMovil" />

@@ -2,4 +2,31 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Paleta del sitio web de Dental One -->
+    <color name="navy">#FF17324D</color>
+    <color name="muted">#FF587080</color>
+    <color name="terracotta">#FFB86243</color>
+    <color name="terracotta_soft">#FFF6E6DF</color>
+    <color name="teal">#FF176B72</color>
+    <color name="mint">#FFE8F1EF</color>
+    <color name="background">#FFF5F8F7</color>
+    <color name="card">#FFFFFDF8</color>
+    <color name="border">#FFD5E1DD</color>
+    <color name="border_input">#FFB9CBC5</color>
+    <color name="danger">#FFB54E45</color>
+    <color name="disabled_bg">#FFEEF2F1</color>
+    <color name="disabled_text">#FF9AA9B3</color>
+
+    <!-- Estados de cita (mismos tonos que la agenda del web) -->
+    <color name="status_pending_bg">#FFFFF6DD</color>
+    <color name="status_pending_fg">#FF8A6100</color>
+    <color name="status_clinic_bg">#FFE8F1EF</color>
+    <color name="status_clinic_fg">#FF176B72</color>
+    <color name="status_confirmed_bg">#FFE8F5E9</color>
+    <color name="status_confirmed_fg">#FF2E7D32</color>
+    <color name="status_completed_bg">#FFE3F2FD</color>
+    <color name="status_completed_fg">#FF1565C0</color>
+    <color name="status_canceled_bg">#FFFFEBEE</color>
+    <color name="status_canceled_fg">#FFC62828</color>
 </resources>

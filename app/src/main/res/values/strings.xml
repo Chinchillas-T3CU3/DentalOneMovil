@@ -1,3 +1,113 @@
 <resources>
-    <string name="app_name">DentalOneMovil</string>
+    <string name="app_name">Dental One</string>
+    <string name="back">Regresar</string>
+    <string name="done">Listo</string>
+    <string name="no_amount">—</string>
+    <string name="date_time">%1$s · %2$s</string>
+
+    <!-- Navegación -->
+    <string name="nav_appointments">Citas</string>
+    <string name="nav_payments">Pagos</string>
+
+    <!-- Estados de cita (igual que statusLabel() del web) -->
+    <string name="status_payment_pending">Pago pendiente</string>
+    <string name="status_clinic_payment">Pago en clínica</string>
+    <string name="status_confirmed">Pagada</string>
+    <string name="status_completed">Completada</string>
+    <string name="status_canceled">Cancelada</string>
+
+    <!-- ===== Módulo Citas ===== -->
+    <string name="appointments_eyebrow">Agenda</string>
+    <string name="appointments_title">Mis citas</string>
+    <string name="appointments_intro">Consulta tus citas y agenda una nueva cuando la necesites.</string>
+    <string name="appointments_new">Agendar cita</string>
+    <string name="appointments_empty">Aún no tienes citas agendadas.</string>
+    <string name="appointments_empty_link">Agendar mi primera cita</string>
+    <string name="appointment_pay">Pagar</string>
+    <string name="appointment_cancel">Cancelar</string>
+
+    <string name="cancel_dialog_title">¿Cancelar esta cita?</string>
+    <string name="cancel_dialog_message">%1$s\n%2$s a las %3$s</string>
+    <string name="cancel_dialog_yes">Sí, cancelar</string>
+    <string name="cancel_dialog_no">No</string>
+
+    <string name="new_appointment_eyebrow">Nueva cita</string>
+    <string name="new_appointment_title">Agenda tu cita</string>
+    <string name="new_appointment_intro">Elige un horario y cuéntanos brevemente qué necesitas.</string>
+    <string name="label_service">Servicio</string>
+    <string name="hint_service">Selecciona un servicio</string>
+    <string name="service_option">%1$s · %2$s</string>
+    <string name="label_date">Fecha</string>
+    <string name="hint_date">Selecciona una fecha</string>
+    <string name="date_picker_title">Fecha de tu cita</string>
+    <string name="label_time">Hora</string>
+    <string name="time_hint">Selecciona primero una fecha.</string>
+    <string name="time_legend">Los horarios en gris ya no están disponibles.</string>
+    <string name="label_reason">Motivo de la cita</string>
+    <string name="hint_reason">Ej. valoración general</string>
+    <string name="label_cost">Costo de la cita</string>
+    <string name="confirm_appointment">Confirmar cita</string>
+    <string name="error_service">Elige un servicio.</string>
+    <string name="error_date">Elige una fecha.</string>
+    <string name="error_time">Elige una hora disponible.</string>
+    <string name="error_reason">Escribe al menos 5 caracteres.</string>
+
+    <string name="confirmation_eyebrow">Reserva confirmada</string>
+    <string name="confirmation_title">Tu cita está agendada.</string>
+    <string name="confirmation_message">Te esperamos el %1$s a las %2$s.</string>
+    <string name="confirmation_payment_note">Tu cita queda con pago pendiente. Puedes pagarla ahora o después desde Pagos.</string>
+    <string name="pay_now">Pagar ahora</string>
+    <string name="back_to_appointments">Volver a mis citas</string>
+
+    <!-- ===== Módulo Pagos ===== -->
+    <string name="payments_eyebrow">Pagos</string>
+    <string name="payments_title">Mis pagos</string>
+    <string name="payments_intro">Revisa lo que tienes pendiente y el historial de tus pagos.</string>
+    <string name="payments_paid">Pagado</string>
+    <string name="payments_pending">Por pagar</string>
+    <string name="payments_pending_title">Pendientes</string>
+    <string name="payments_pending_empty">No tienes pagos pendientes.</string>
+    <string name="payments_history_title">Historial</string>
+    <string name="payments_history_empty">Aún no has realizado pagos.</string>
+    <string name="payment_details">Pagado el %1$s · Tarjeta •••• %2$s</string>
+    <string name="payment_folio">Folio %1$s</string>
+
+    <string name="checkout_eyebrow">Pago de cita</string>
+    <string name="checkout_title">Confirma tu pago</string>
+    <string name="checkout_intro">Revisa el detalle de tu cita y elige cómo quieres pagar.</string>
+    <string name="checkout_total">Total</string>
+    <string name="label_payment_method">Método de pago</string>
+    <string name="method_card">Tarjeta</string>
+    <string name="method_clinic">En clínica</string>
+    <string name="label_card_name">Nombre en la tarjeta</string>
+    <string name="hint_card_name">Como aparece en la tarjeta</string>
+    <string name="label_card_number">Número de tarjeta</string>
+    <string name="hint_card_number">0000 0000 0000 0000</string>
+    <string name="label_card_expiry">Vencimiento</string>
+    <string name="hint_card_expiry">MM/AA</string>
+    <string name="label_card_cvv">CVV</string>
+    <string name="hint_card_cvv">123</string>
+    <string name="checkout_demo_note">Modo demostración: no se realiza ningún cargo. Puedes usar la tarjeta de prueba 4242 4242 4242 4242.</string>
+    <string name="checkout_pay">Pagar %1$s</string>
+    <string name="checkout_clinic_message">Paga directamente en recepción el día de tu cita. Tu horario queda apartado con pago en clínica.</string>
+    <string name="checkout_clinic_button">Pagaré en clínica</string>
+    <string name="error_card_name">Escribe el nombre del titular.</string>
+    <string name="error_card_number">Número de tarjeta inválido.</string>
+    <string name="error_card_expiry">Fecha inválida o vencida.</string>
+    <string name="error_card_cvv">CVV inválido.</string>
+
+    <string name="receipt_eyebrow">Pago aprobado</string>
+    <string name="receipt_title">¡Listo! Tu cita está confirmada.</string>
+    <string name="receipt_message">Guarda este comprobante. También lo encontrarás en tu historial de pagos.</string>
+    <string name="receipt_folio">Folio</string>
+    <string name="receipt_concept">Concepto</string>
+    <string name="receipt_appointment">Cita</string>
+    <string name="receipt_method">Método</string>
+    <string name="receipt_card">Tarjeta •••• %1$s</string>
+    <string name="receipt_paid_at">Fecha de pago</string>
+    <string name="receipt_total">Total</string>
+
+    <string name="clinic_eyebrow">Pago en clínica</string>
+    <string name="clinic_title">Te esperamos en recepción.</string>
+    <string name="clinic_message">Tu cita del %1$s a las %2$s quedó apartada. Recuerda pagar %3$s en la clínica.</string>
 </resources>
