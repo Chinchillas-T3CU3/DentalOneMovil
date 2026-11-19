@@ -2,6 +2,7 @@ package com.example.dentalonemovil.data
 
 import android.content.Context
 import androidx.core.content.edit
+import com.example.dentalonemovil.data.auth.session
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -9,13 +10,12 @@ import java.time.LocalTime
 import java.util.UUID
 
 /**
- * Guarda citas y pagos en el teléfono (SharedPreferences), igual que el MVP web
- * los guarda en localStorage mientras no se conecta el backend.
+ * Guarda citas y pagos de demostración en preferencias privadas de la cuenta activa.
  */
 class DentalRepository(context: Context) {
 
     private val prefs = context.applicationContext
-        .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        .getSharedPreferences("${PREFS_NAME}_${checkNotNull(session.accountId())}", Context.MODE_PRIVATE)
 
     // ===== Citas =====
 

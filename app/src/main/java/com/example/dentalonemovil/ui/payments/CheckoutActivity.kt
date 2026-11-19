@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AppCompatActivity
+import com.example.dentalonemovil.ui.auth.ProtectedActivity
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import com.example.dentalonemovil.R
@@ -26,7 +26,7 @@ import com.example.dentalonemovil.ui.toTimestampText
  * Pago de una cita: con tarjeta (simulado, no hace cargos reales) o en la clínica.
  * Al terminar muestra el comprobante.
  */
-class CheckoutActivity : AppCompatActivity() {
+class CheckoutActivity : ProtectedActivity() {
 
     private lateinit var binding: ActivityCheckoutBinding
     private lateinit var repository: DentalRepository
@@ -38,6 +38,7 @@ class CheckoutActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (isFinishing) return
         enableLightEdgeToEdge()
         binding = ActivityCheckoutBinding.inflate(layoutInflater)
         setContentView(binding.root)

@@ -2,7 +2,7 @@ package com.example.dentalonemovil.ui.appointments
 
 import android.os.Bundle
 import android.view.View
-import androidx.appcompat.app.AppCompatActivity
+import com.example.dentalonemovil.ui.auth.ProtectedActivity
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import com.example.dentalonemovil.R
@@ -29,7 +29,7 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 
 /** Formulario para agendar una cita: servicio, fecha, hora y motivo. */
-class NewAppointmentActivity : AppCompatActivity() {
+class NewAppointmentActivity : ProtectedActivity() {
 
     private lateinit var binding: ActivityNewAppointmentBinding
     private lateinit var repository: DentalRepository
@@ -41,6 +41,7 @@ class NewAppointmentActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (isFinishing) return
         enableLightEdgeToEdge()
         binding = ActivityNewAppointmentBinding.inflate(layoutInflater)
         setContentView(binding.root)

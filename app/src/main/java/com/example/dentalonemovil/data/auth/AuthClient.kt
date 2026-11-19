@@ -1,0 +1,71 @@
+package com.example.dentalonemovil.data.auth
+
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.net.URL
+import java.util.Base64
+import javax.net.ssl.HttpsURLConnection
+
+internal data class LoginAccount(val id: String, val validForMillis: Long)
+internal class LoginRejected(val throttled: Boolean = false) : Exception()
+
+/** El servidor Dental One verifica el correo, la contraseña y el estado de la cuenta. */
+internal class AuthClient {
+    fun login(email: String, password: String): LoginAccount {
+        val connection = URL("https://dental-one-final.onrender.com/api/user/login")
+            .openConnection() as HttpsURLConnection
+        return try {
+            connection.requestMethod = "POST"
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = 12_000
+            connection.readTimeout = 45_000
+            connection.useCaches = false
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("Cache-Control", "no-store")
+            val body = JSONObject().put("email", email).put("password", password)
+                .toString().toByteArray(Charsets.UTF_8)
+            try {
+                connection.setFixedLengthStreamingMode(body.size)
+                connection.outputStream.use { it.write(body) }
+            } finally {
+                body.fill(0)
+            }
+            when (connection.responseCode) {
+                200 -> Unit
+                400, 401, 403 -> throw LoginRejected()
+                429 -> throw LoginRejected(throttled = true)
+                else -> error("El servicio de acceso no está disponible.")
+            }
+            val response = connection.inputStream.use { input ->
+                val output = ByteArrayOutputStream()
+                val chunk = ByteArray(1024)
+                while (true) {
+                    val count = input.read(chunk)
+                    if (count == -1) break
+                    require(output.size() + count <= 16_384)
+                    output.write(chunk, 0, count)
+                }
+                output.toByteArray()
+            }
+            decodeLoginResponse(response.toString(Charsets.UTF_8), System.currentTimeMillis() / 1000)
+        } finally {
+            connection.disconnect()
+        }
+    }
+}
+
+// Solo se usa tras un 200 por HTTPS. La verificación de la firma corresponde al servidor.
+internal fun decodeLoginResponse(response: String, now: Long): LoginAccount {
+    val payload = JSONObject(response)
+    val id = payload.getString("userId")
+    require(id.matches(Regex("[0-9a-fA-F]{24}")))
+    val parts = payload.getString("token").split('.')
+    require(parts.size == 3 && parts.all { it.isNotEmpty() })
+    val claims = JSONObject(Base64.getUrlDecoder().decode(parts[1]).toString(Charsets.UTF_8))
+    require(claims.getJSONObject("user").getString("id") == id)
+    val expires = claims.getLong("exp")
+    require(expires > now)
+    return LoginAccount(id, (expires - now).coerceAtMost(SessionStore.MAX_SESSION_MILLIS / 1000) * 1000)
+}
