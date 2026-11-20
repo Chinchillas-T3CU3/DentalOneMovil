@@ -25,6 +25,16 @@
             android:contentDescription="@string/app_name"
             android:scaleType="fitStart"
             android:src="@drawable/logo_dental_one" />
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sign_out"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/logout" />
     </LinearLayout>
 
     <View style="@style/Widget.DentalOne.Divider" />

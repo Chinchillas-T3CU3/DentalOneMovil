@@ -1,4 +1,15 @@
 <resources>
+    <string name="login_title">Inicia sesión</string>
+    <string name="login_description">Usa el correo de tu cuenta de Dental One para acceder a Citas y Pagos.</string>
+    <string name="login_email">Correo electrónico</string>
+    <string name="login_password">Contraseña</string>
+    <string name="login_submit">Iniciar sesión</string>
+    <string name="login_invalid_input">Escribe un correo válido y tu contraseña.</string>
+    <string name="login_working">Verificando tu cuenta…</string>
+    <string name="login_rejected">No se pudo iniciar sesión. Revisa tus datos y que tu correo esté verificado.</string>
+    <string name="login_throttled">Demasiados intentos. Espera un momento antes de volver a intentar.</string>
+    <string name="login_connection_error">No pudimos conectarnos al servicio. Intenta de nuevo.</string>
+    <string name="logout">Cerrar sesión</string>
     <string name="app_name">Dental One</string>
     <string name="back">Regresar</string>
     <string name="done">Listo</string>
