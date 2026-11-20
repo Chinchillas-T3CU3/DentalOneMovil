@@ -12,7 +12,7 @@ internal class LoginRejected(val throttled: Boolean = false) : Exception()
 /** El servidor Dental One verifica el correo, la contraseña y el estado de la cuenta. */
 internal class AuthClient {
     fun login(email: String, password: String): LoginAccount {
-        val connection = URL("https://dental-one-final.onrender.com/api/user/login")
+        val connection = URL("https://fp-seminario-sc-i-and-ii.onrender.com/api/user/login")
             .openConnection() as HttpsURLConnection
         return try {
             connection.requestMethod = "POST"
