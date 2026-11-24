@@ -15,7 +15,10 @@ class AuthClientTest {
     }
 
     @Test fun returnsOnlyAccountAndRemainingLifetime() {
-        assertEquals(LoginAccount(account, 30_000L), decodeLoginResponse(reply(130), 100))
+        val result = decodeLoginResponse(reply(130), 100)
+        assertEquals(account, result.id)
+        assertEquals(30_000L, result.validForMillis)
+        org.junit.Assert.assertTrue(result.token.startsWith("header."))
     }
 
     @Test fun clipsLifetimeToOneHour() {

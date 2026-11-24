@@ -92,6 +92,17 @@
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <TextView
+                        android:id="@+id/doctor_info"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:textAppearance="@style/TextAppearance.DentalOne.Small"
+                        android:textColor="@color/teal"
+                        android:visibility="gone"
+                        tools:text="Especialista: Dra. López · Duración: 45 min"
+                        tools:visibility="visible" />
+
+                    <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"

@@ -6,7 +6,13 @@ import java.net.URL
 import java.util.Base64
 import javax.net.ssl.HttpsURLConnection
 
-internal data class LoginAccount(val id: String, val validForMillis: Long)
+internal data class LoginAccount(
+    val id: String,
+    val token: String,
+    val email: String = "",
+    val name: String = "",
+    val validForMillis: Long
+)
 internal class LoginRejected(val throttled: Boolean = false) : Exception()
 
 /** El servidor Dental One verifica el correo, la contraseña y el estado de la cuenta. */
@@ -61,11 +67,15 @@ internal fun decodeLoginResponse(response: String, now: Long): LoginAccount {
     val payload = JSONObject(response)
     val id = payload.getString("userId")
     require(id.matches(Regex("[0-9a-fA-F]{24}")))
-    val parts = payload.getString("token").split('.')
+    val token = payload.getString("token")
+    val parts = token.split('.')
     require(parts.size == 3 && parts.all { it.isNotEmpty() })
     val claims = JSONObject(Base64.getUrlDecoder().decode(parts[1]).toString(Charsets.UTF_8))
-    require(claims.getJSONObject("user").getString("id") == id)
+    val userObj = claims.getJSONObject("user")
+    require(userObj.getString("id") == id)
+    val email = userObj.optString("email")
+    val name = userObj.optString("name")
     val expires = claims.getLong("exp")
     require(expires > now)
-    return LoginAccount(id, (expires - now).coerceAtMost(SessionStore.MAX_SESSION_MILLIS / 1000) * 1000)
+    return LoginAccount(id, token, email, name, (expires - now).coerceAtMost(SessionStore.MAX_SESSION_MILLIS / 1000) * 1000)
 }

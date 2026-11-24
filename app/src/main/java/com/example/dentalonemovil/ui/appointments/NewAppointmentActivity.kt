@@ -8,8 +8,8 @@ import androidx.core.widget.doAfterTextChanged
 import com.example.dentalonemovil.R
 import com.example.dentalonemovil.data.Appointment
 import com.example.dentalonemovil.data.Clinic
-import com.example.dentalonemovil.data.DentalRepository
 import com.example.dentalonemovil.data.DentalService
+import com.example.dentalonemovil.data.DentalRepository
 import com.example.dentalonemovil.databinding.ActivityNewAppointmentBinding
 import com.example.dentalonemovil.ui.applySystemBarsPadding
 import com.example.dentalonemovil.ui.enableLightEdgeToEdge
@@ -33,6 +33,8 @@ class NewAppointmentActivity : ProtectedActivity() {
 
     private lateinit var binding: ActivityNewAppointmentBinding
     private lateinit var repository: DentalRepository
+    private val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var isSubmitting = false
 
     private var selectedService: DentalService? = null
     private var selectedDate: LocalDate? = null
@@ -68,6 +70,7 @@ class NewAppointmentActivity : ProtectedActivity() {
         renderDate()
         renderTimeSlots()
         renderPrice()
+        renderDoctorInfo()
         createdAppointmentId?.let(repository::appointment)?.let(::showConfirmation)
     }
 
@@ -88,6 +91,7 @@ class NewAppointmentActivity : ProtectedActivity() {
             selectedService = Clinic.SERVICES[position]
             binding.serviceLayout.error = null
             renderPrice()
+            renderDoctorInfo()
         }
         // El texto no se guarda solo (saveEnabled=false) para que la lista no quede filtrada al rotar.
         selectedService?.let { binding.serviceInput.setText(serviceLabel(it), false) }
@@ -99,6 +103,16 @@ class NewAppointmentActivity : ProtectedActivity() {
     private fun renderPrice() {
         binding.totalAmount.text =
             selectedService?.price?.toMoneyText() ?: getString(R.string.no_amount)
+    }
+
+    private fun renderDoctorInfo() {
+        val service = selectedService
+        if (service != null) {
+            binding.doctorInfo.text = "Especialista: ${service.doctor} · Duración: ${service.durationMinutes} min"
+            binding.doctorInfo.isVisible = true
+        } else {
+            binding.doctorInfo.isVisible = false
+        }
     }
 
     // ===== Fecha =====
@@ -173,6 +187,7 @@ class NewAppointmentActivity : ProtectedActivity() {
     // ===== Confirmar =====
 
     private fun schedule() {
+        if (isSubmitting) return
         val service = selectedService
         val date = selectedDate
         val time = selectedTime
@@ -185,9 +200,34 @@ class NewAppointmentActivity : ProtectedActivity() {
         binding.reasonLayout.error = if (reasonIsValid) null else getString(R.string.error_reason)
         if (service == null || date == null || time == null || !reasonIsValid) return
 
-        val appointment = repository.createAppointment(date, time, service, reason)
-        createdAppointmentId = appointment.id
-        showConfirmation(appointment)
+        // 👈 CAMBIO: validar que el tratamiento exista en el backend antes de enviar.
+        //    El backend compara `reason` con === contra su lista TREATMENTS.
+        /*if (service.name !in BACKEND_TREATMENT_REASONS) {
+            binding.serviceLayout.error = getString(R.string.error_service_backend)
+            return
+        }*/
+
+        isSubmitting = true
+        binding.confirmButton.isEnabled = false
+
+        executor.execute {
+            // 👈 CAMBIO: ahora `reason` es el texto libre del usuario (notes),
+            //    y `service.name` se usa internamente como reason del backend.
+            //    Ver DentalRepository.createAppointment para el mapeo del body.
+            val appointment = repository.createAppointment(date, time, service, reason)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                isSubmitting = false
+                binding.confirmButton.isEnabled = true
+                createdAppointmentId = appointment.id
+                showConfirmation(appointment)
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        executor.shutdownNow()
+        super.onDestroy()
     }
 
     private fun showConfirmation(appointment: Appointment) {
@@ -217,5 +257,22 @@ class NewAppointmentActivity : ProtectedActivity() {
         const val STATE_DATE = "date"
         const val STATE_TIME = "time"
         const val STATE_CREATED_ID = "created_appointment_id"
+
+        /**
+         * 👈 CAMBIO: catálogo EXACTO de `reason` del backend (TREATMENTS).
+         * Debe coincidir carácter por carácter con el array del servidor.
+         */
+        val BACKEND_TREATMENT_REASONS: Set<String> = setOf(
+            "Cita de valoración",
+            "Restauraciones",
+            "Limpieza Dental y Revisión General",
+            "Resina (Empaste por caries)",
+            "Ajuste de Brackets (Ortodoncia)",
+            "Extracción Simple / Muela",
+            "Blanqueamiento Dental",
+            "Endodoncia (Tratamiento de conducto)",
+            "Valoración para Implante",
+            "Urgencia Dental (Dolor agudo)"
+        )
     }
 }

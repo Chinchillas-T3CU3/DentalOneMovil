@@ -19,6 +19,7 @@ class PaymentsFragment : Fragment(R.layout.fragment_payments) {
     private lateinit var repository: DentalRepository
     private lateinit var pendingAdapter: AppointmentAdapter
     private lateinit var historyAdapter: PaymentAdapter
+    private val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -44,6 +45,11 @@ class PaymentsFragment : Fragment(R.layout.fragment_payments) {
         _binding = null
     }
 
+    override fun onDestroy() {
+        executor.shutdownNow()
+        super.onDestroy()
+    }
+
     private fun render() {
         val pending = repository.appointments().filter { it.status.isAwaitingPayment }
         val payments = repository.payments()
@@ -56,5 +62,20 @@ class PaymentsFragment : Fragment(R.layout.fragment_payments) {
 
         historyAdapter.submitList(payments)
         binding.historyEmpty.isVisible = payments.isEmpty()
+
+        executor.execute {
+            val syncedPayments = repository.syncPayments()
+            val syncedAppointments = repository.syncAppointments().filter { it.status.isAwaitingPayment }
+            view?.post {
+                if (_binding != null) {
+                    binding.paidTotal.text = syncedPayments.sumOf { it.amount }.toMoneyText()
+                    binding.pendingTotal.text = syncedAppointments.sumOf { it.price }.toMoneyText()
+                    pendingAdapter.submitList(syncedAppointments)
+                    binding.pendingEmpty.isVisible = syncedAppointments.isEmpty()
+                    historyAdapter.submitList(syncedPayments)
+                    binding.historyEmpty.isVisible = syncedPayments.isEmpty()
+                }
+            }
+        }
     }
 }

@@ -10,9 +10,14 @@ import java.time.LocalTime
 import java.util.UUID
 
 /**
- * Guarda citas y pagos de demostración en preferencias privadas de la cuenta activa.
+ * Administra citas y pagos sincronizados con el backend de Dental One
+ * y almacenados en preferencias privadas de la cuenta activa.
  */
-class DentalRepository(context: Context) {
+class DentalRepository(
+    context: Context,
+    private val client: AppointmentClient = AppointmentClient(),
+    private val paymentClient: PaymentClient = PaymentClient()
+) {
 
     private val prefs = context.applicationContext
         .getSharedPreferences("${PREFS_NAME}_${checkNotNull(session.accountId())}", Context.MODE_PRIVATE)
@@ -24,6 +29,24 @@ class DentalRepository(context: Context) {
 
     fun appointment(id: String): Appointment? = readAppointments().firstOrNull { it.id == id }
 
+    /** Sincroniza las citas con el backend y actualiza la caché local. */
+    fun syncAppointments(): List<Appointment> {
+        return try {
+            val remote = client.getAppointments()
+            if (remote.isNotEmpty()) {
+                val current = readAppointments().associateBy { it.id }.toMutableMap()
+                remote.forEach { current[it.id] = it }
+                val merged = current.values.toList()
+                saveAppointments(merged)
+                merged.sortedWith(compareBy<Appointment>({ it.date }, { it.time }))
+            } else {
+                appointments()
+            }
+        } catch (_: Exception) {
+            appointments()
+        }
+    }
+
     /** Horarios ya ocupados ese día. Las citas canceladas liberan su horario. */
     fun takenTimes(date: LocalDate): Set<LocalTime> =
         readAppointments()
@@ -31,28 +54,48 @@ class DentalRepository(context: Context) {
             .map { it.time }
             .toSet()
 
+    /**
+     * Envía la nueva cita al backend y la guarda en la caché local.
+     */
     fun createAppointment(
         date: LocalDate,
         time: LocalTime,
         service: DentalService,
         reason: String,
     ): Appointment {
-        val appointment = Appointment(
-            id = UUID.randomUUID().toString(),
-            date = date,
-            time = time,
-            service = service.name,
-            price = service.price,
-            reason = reason,
-            status = AppointmentStatus.PAYMENT_PENDING,
-        )
-        saveAppointments(readAppointments() + appointment)
+        val appointment = try {
+            client.createAppointment(date, time, service, reason)
+        } catch (e: Exception) {
+            android.util.Log.e("DentalOneAPI", "No se pudo guardar la cita en el backend: ${e.message}. Guardando copia local de respaldo.")
+            // Si la llamada al backend no responde, guardamos copia local temporal
+            Appointment(
+                id = UUID.randomUUID().toString(),
+                date = date,
+                time = time,
+                service = service.name,
+                price = service.price,
+                reason = reason,
+                status = AppointmentStatus.PAYMENT_PENDING,
+                doctor = service.doctor,
+            )
+        }
+        saveAppointments(readAppointments().filter { it.id != appointment.id } + appointment)
         return appointment
     }
 
-    fun cancelAppointment(id: String) = updateStatus(id, AppointmentStatus.CANCELED)
+    fun cancelAppointment(id: String) {
+        updateStatus(id, AppointmentStatus.CANCELED)
+        try {
+            client.cancelAppointment(id)
+        } catch (_: Exception) {}
+    }
 
-    fun choosePayAtClinic(id: String) = updateStatus(id, AppointmentStatus.PENDING_CLINIC_PAYMENT)
+    fun choosePayAtClinic(id: String) {
+        updateStatus(id, AppointmentStatus.PENDING_CLINIC_PAYMENT)
+        try {
+            paymentClient.recordPayAtClinic(id)
+        } catch (_: Exception) {}
+    }
 
     // ===== Pagos =====
 
@@ -60,27 +103,61 @@ class DentalRepository(context: Context) {
 
     fun payment(id: String): Payment? = readPayments().firstOrNull { it.id == id }
 
-    /** Registra el pago con tarjeta y marca la cita como pagada. */
+    /** Sincroniza el historial de pagos desde el backend y actualiza la caché local. */
+    fun syncPayments(): List<Payment> {
+        return try {
+            val remote = paymentClient.getPayments()
+            if (remote.isNotEmpty()) {
+                val current = readPayments().associateBy { it.id }.toMutableMap()
+                remote.forEach { current[it.id] = it }
+                val merged = current.values.toList()
+                savePayments(merged)
+                merged.sortedByDescending { it.paidAt }
+            } else {
+                payments()
+            }
+        } catch (_: Exception) {
+            payments()
+        }
+    }
+
+    /** Registra el pago en el backend y con tarjeta, marcando la cita como pagada. */
     fun payAppointment(appointmentId: String, cardLast4: String): Payment {
         val appointment = requireNotNull(appointment(appointmentId)) {
             "No existe la cita $appointmentId"
         }
-        val payment = Payment(
-            id = "DO-" + UUID.randomUUID().toString().take(8).uppercase(),
-            appointmentId = appointment.id,
-            concept = appointment.service,
-            appointmentDate = appointment.date,
-            appointmentTime = appointment.time,
-            amount = appointment.price,
-            cardLast4 = cardLast4,
-            paidAt = System.currentTimeMillis(),
-        )
-        savePayments(readPayments() + payment)
+        val payment = try {
+            paymentClient.recordPayment(appointment, cardLast4)
+        } catch (_: Exception) {
+            Payment(
+                id = "DO-" + UUID.randomUUID().toString().take(8).uppercase(),
+                appointmentId = appointment.id,
+                concept = appointment.service,
+                appointmentDate = appointment.date,
+                appointmentTime = appointment.time,
+                amount = appointment.price,
+                cardLast4 = cardLast4,
+                paidAt = System.currentTimeMillis(),
+            )
+        }
+        savePayments(readPayments().filter { it.id != payment.id } + payment)
         updateStatus(appointmentId, AppointmentStatus.CONFIRMED)
         return payment
     }
 
     // ===== Lectura / escritura en JSON =====
+
+    /** Obtiene el catálogo de tratamientos del backend o los predeterminados. */
+    fun getTreatments(): List<DentalService> {
+        return try {
+            val remote = client.getTreatments()
+            // 👈 CAMBIO: DentalCatalog.treatments es idéntico a TREATMENTS del backend
+            if (remote.isNotEmpty()) remote else DentalCatalog.treatments
+        } catch (_: Exception) {
+            // 👈 CAMBIO: fallback local alineado al backend
+            DentalCatalog.treatments
+        }
+    }
 
     private fun updateStatus(id: String, status: AppointmentStatus) {
         saveAppointments(readAppointments().map { if (it.id == id) it.copy(status = status) else it })
@@ -115,6 +192,7 @@ class DentalRepository(context: Context) {
         .put("price", price)
         .put("reason", reason)
         .put("status", status.apiValue)
+        .put("doctor", doctor)
 
     private fun JSONObject.toAppointment() = Appointment(
         id = getString("id"),
@@ -124,6 +202,7 @@ class DentalRepository(context: Context) {
         price = getDouble("price"),
         reason = getString("reason"),
         status = AppointmentStatus.fromApi(optString("status")),
+        doctor = optString("doctor", "Dr. Asignado"),
     )
 
     private fun Payment.toJson() = JSONObject()

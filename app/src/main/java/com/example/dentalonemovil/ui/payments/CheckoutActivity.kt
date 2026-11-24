@@ -31,6 +31,8 @@ class CheckoutActivity : ProtectedActivity() {
     private lateinit var binding: ActivityCheckoutBinding
     private lateinit var repository: DentalRepository
     private lateinit var appointment: Appointment
+    private val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var isProcessing = false
 
     // Resultado ya mostrado; se guarda para no perderlo al rotar la pantalla.
     private var paymentId: String? = null
@@ -111,6 +113,7 @@ class CheckoutActivity : ProtectedActivity() {
     }
 
     private fun payWithCard() {
+        if (isProcessing) return
         val name = binding.cardNameInput.text?.toString()?.trim().orEmpty()
         val number = binding.cardNumberInput.text?.filter(Char::isDigit)?.toString().orEmpty()
         val expiry = binding.expiryInput.text?.toString().orEmpty()
@@ -127,17 +130,43 @@ class CheckoutActivity : ProtectedActivity() {
         binding.cvvLayout.error = if (cvvIsValid) null else getString(R.string.error_card_cvv)
         if (!nameIsValid || !numberIsValid || !expiryIsValid || !cvvIsValid) return
 
-        val payment = repository.payAppointment(appointment.id, number.takeLast(4))
-        paymentId = payment.id
-        showReceipt(payment)
+        isProcessing = true
+        binding.payButton.isEnabled = false
+
+        executor.execute {
+            val payment = repository.payAppointment(appointment.id, number.takeLast(4))
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                isProcessing = false
+                binding.payButton.isEnabled = true
+                paymentId = payment.id
+                showReceipt(payment)
+            }
+        }
     }
 
     // ===== En clínica =====
 
     private fun payAtClinic() {
-        repository.choosePayAtClinic(appointment.id)
-        choseClinic = true
-        showClinicResult()
+        if (isProcessing) return
+        isProcessing = true
+        binding.clinicButton.isEnabled = false
+
+        executor.execute {
+            repository.choosePayAtClinic(appointment.id)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                isProcessing = false
+                binding.clinicButton.isEnabled = true
+                choseClinic = true
+                showClinicResult()
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        executor.shutdownNow()
+        super.onDestroy()
     }
 
     // ===== Resultado =====

@@ -21,6 +21,7 @@ class AppointmentsFragment : Fragment(R.layout.fragment_appointments) {
 
     private lateinit var repository: DentalRepository
     private lateinit var adapter: AppointmentAdapter
+    private val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -44,11 +45,27 @@ class AppointmentsFragment : Fragment(R.layout.fragment_appointments) {
         _binding = null
     }
 
+    override fun onDestroy() {
+        executor.shutdownNow()
+        super.onDestroy()
+    }
+
     private fun render() {
         val appointments = repository.appointments()
         adapter.submitList(appointments)
         binding.emptyState.isVisible = appointments.isEmpty()
         binding.appointmentList.isVisible = appointments.isNotEmpty()
+
+        executor.execute {
+            val synced = repository.syncAppointments()
+            view?.post {
+                if (_binding != null) {
+                    adapter.submitList(synced)
+                    binding.emptyState.isVisible = synced.isEmpty()
+                    binding.appointmentList.isVisible = synced.isNotEmpty()
+                }
+            }
+        }
     }
 
     private fun openNewAppointment() {
@@ -72,8 +89,10 @@ class AppointmentsFragment : Fragment(R.layout.fragment_appointments) {
             )
             .setNegativeButton(R.string.cancel_dialog_no, null)
             .setPositiveButton(R.string.cancel_dialog_yes) { _, _ ->
-                repository.cancelAppointment(appointment.id)
-                render()
+                executor.execute {
+                    repository.cancelAppointment(appointment.id)
+                    view?.post { if (_binding != null) render() }
+                }
             }
             .show()
     }

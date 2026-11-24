@@ -15,7 +15,7 @@ class SessionStoreTest {
     }
 
     @Test fun sessionExpiresWithoutExtendingOnRead() {
-        store.start(patient, 1000)
+        store.start(patient, validForMillis = 1000)
         now = 1099
         assertEquals(patient, store.accountId())
         assertEquals(1L, store.remainingMillis())
@@ -24,21 +24,21 @@ class SessionStoreTest {
     }
 
     @Test fun logoutClearsThePreviousAccount() {
-        store.start(patient, 1000)
+        store.start(patient, validForMillis = 1000)
         store.clear()
         assertNull(store.accountId())
         val anotherPatient = "507f1f77bcf86cd799439012"
-        store.start(anotherPatient, 1000)
+        store.start(anotherPatient, validForMillis = 1000)
         assertEquals(anotherPatient, store.accountId())
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun refusesInvalidAccountId() {
-        store.start("invalid", 1000)
+        store.start("invalid", validForMillis = 1000)
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun refusesExcessiveLifetime() {
-        store.start(patient, SessionStore.MAX_SESSION_MILLIS + 1)
+        store.start(patient, validForMillis = SessionStore.MAX_SESSION_MILLIS + 1)
     }
 }
