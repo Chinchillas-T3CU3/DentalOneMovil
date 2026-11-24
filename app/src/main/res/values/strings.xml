@@ -21,7 +21,9 @@
     <string name="nav_payments">Pagos</string>
 
     <!-- Estados de cita (igual que statusLabel() del web) -->
+    <string name="status_scheduled">Agendada</string>
     <string name="status_payment_pending">Pago pendiente</string>
+    <string name="status_payment_failed">Pago fallido</string>
     <string name="status_clinic_payment">Pago en clínica</string>
     <string name="status_confirmed">Pagada</string>
     <string name="status_completed">Completada</string>
@@ -56,6 +58,11 @@
     <string name="time_legend">Los horarios en gris ya no están disponibles.</string>
     <string name="label_reason">Motivo de la cita</string>
     <string name="hint_reason">Ej. valoración general</string>
+    <string name="label_contact_phone">Teléfono de contacto</string>
+    <string name="hint_contact_phone">Ej. 5512345678</string>
+    <string name="error_contact_phone">Escribe un teléfono de contacto válido.</string>
+    <string name="appointment_save_error_title">No se pudo agendar</string>
+    <string name="appointment_save_error_generic">No pudimos registrar tu cita en el servidor. Intenta de nuevo.</string>
     <string name="label_cost">Costo de la cita</string>
     <string name="confirm_appointment">Confirmar cita</string>
     <string name="error_service">Elige un servicio.</string>
@@ -80,32 +87,29 @@
     <string name="payments_pending_empty">No tienes pagos pendientes.</string>
     <string name="payments_history_title">Historial</string>
     <string name="payments_history_empty">Aún no has realizado pagos.</string>
-    <string name="payment_details">Pagado el %1$s · Tarjeta •••• %2$s</string>
+    <string name="payment_details">Pagado el %1$s · %2$s</string>
     <string name="payment_folio">Folio %1$s</string>
 
     <string name="checkout_eyebrow">Pago de cita</string>
     <string name="checkout_title">Confirma tu pago</string>
-    <string name="checkout_intro">Revisa el detalle de tu cita y elige cómo quieres pagar.</string>
+    <string name="checkout_intro">Revisa el detalle de tu cita y completa tu pago de forma segura.</string>
     <string name="checkout_total">Total</string>
     <string name="label_payment_method">Método de pago</string>
-    <string name="method_card">Tarjeta</string>
+    <string name="method_mercado_pago">Mercado Pago</string>
     <string name="method_clinic">En clínica</string>
-    <string name="label_card_name">Nombre en la tarjeta</string>
-    <string name="hint_card_name">Como aparece en la tarjeta</string>
-    <string name="label_card_number">Número de tarjeta</string>
-    <string name="hint_card_number">0000 0000 0000 0000</string>
-    <string name="label_card_expiry">Vencimiento</string>
-    <string name="hint_card_expiry">MM/AA</string>
-    <string name="label_card_cvv">CVV</string>
-    <string name="hint_card_cvv">123</string>
-    <string name="checkout_demo_note">Modo demostración: no se realiza ningún cargo. Puedes usar la tarjeta de prueba 4242 4242 4242 4242.</string>
-    <string name="checkout_pay">Pagar %1$s</string>
+    <string name="checkout_mp_message">Serás redirigido de forma segura a Mercado Pago para pagar con tarjeta, saldo o transferencia. Al terminar, regresa a esta pantalla para confirmar tu cita.</string>
+    <string name="checkout_mp_button">Pagar %1$s con Mercado Pago</string>
+    <string name="checkout_mp_retry">Reintentar pago (%1$s)</string>
+    <string name="checkout_mp_loading">Generando enlace de pago en Mercado Pago…</string>
+    <string name="checkout_mp_verifying">Verificando confirmación de pago…</string>
+    <string name="checkout_mp_failed_message">Tu pago fue rechazado por Mercado Pago. Puedes intentarlo de nuevo con otro medio de pago.</string>
+    <string name="checkout_mp_not_completed">Aún no recibimos la confirmación del pago. Si completaste el proceso, espera unos segundos o vuelve a intentarlo.</string>
+    <string name="checkout_mp_error_generic">No se pudo iniciar el pago con Mercado Pago. Intenta de nuevo.</string>
+    <string name="checkout_mp_pending_eyebrow">Pago pendiente</string>
+    <string name="checkout_mp_pending_title">Tu pago está en proceso.</string>
+    <string name="checkout_mp_pending_message">Mercado Pago está validando tu pago. Tu cita se confirmará automáticamente en cuanto se acredite.</string>
     <string name="checkout_clinic_message">Paga directamente en recepción el día de tu cita. Tu horario queda apartado con pago en clínica.</string>
     <string name="checkout_clinic_button">Pagaré en clínica</string>
-    <string name="error_card_name">Escribe el nombre del titular.</string>
-    <string name="error_card_number">Número de tarjeta inválido.</string>
-    <string name="error_card_expiry">Fecha inválida o vencida.</string>
-    <string name="error_card_cvv">CVV inválido.</string>
 
     <string name="receipt_eyebrow">Pago aprobado</string>
     <string name="receipt_title">¡Listo! Tu cita está confirmada.</string>
@@ -114,7 +118,6 @@
     <string name="receipt_concept">Concepto</string>
     <string name="receipt_appointment">Cita</string>
     <string name="receipt_method">Método</string>
-    <string name="receipt_card">Tarjeta •••• %1$s</string>
     <string name="receipt_paid_at">Fecha de pago</string>
     <string name="receipt_total">Total</string>
 

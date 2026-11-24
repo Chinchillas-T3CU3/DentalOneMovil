@@ -1,5 +1,6 @@
 package com.example.dentalonemovil.data.auth
 
+import com.example.dentalonemovil.BuildConfig
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.net.URL
@@ -9,16 +10,20 @@ import javax.net.ssl.HttpsURLConnection
 internal data class LoginAccount(
     val id: String,
     val token: String,
-    val email: String = "",
-    val name: String = "",
-    val validForMillis: Long
+    val validForMillis: Long,
+    val nombre: String,
+    val email: String,
+    val numcel: String?,
+    val patientType: String?,
+    val canPayAtClinic: Boolean,
 )
+
 internal class LoginRejected(val throttled: Boolean = false) : Exception()
 
 /** El servidor Dental One verifica el correo, la contraseña y el estado de la cuenta. */
-internal class AuthClient {
+internal class AuthClient(private val baseUrl: String = BuildConfig.API_BASE_URL) {
     fun login(email: String, password: String): LoginAccount {
-        val connection = URL("https://fp-seminario-sc-i-and-ii.onrender.com/api/user/login")
+        val connection = URL("${baseUrl.trimEnd('/')}/api/user/login")
             .openConnection() as HttpsURLConnection
         return try {
             connection.requestMethod = "POST"
@@ -73,9 +78,21 @@ internal fun decodeLoginResponse(response: String, now: Long): LoginAccount {
     val claims = JSONObject(Base64.getUrlDecoder().decode(parts[1]).toString(Charsets.UTF_8))
     val userObj = claims.getJSONObject("user")
     require(userObj.getString("id") == id)
-    val email = userObj.optString("email")
-    val name = userObj.optString("name")
     val expires = claims.getLong("exp")
     require(expires > now)
-    return LoginAccount(id, token, email, name, (expires - now).coerceAtMost(SessionStore.MAX_SESSION_MILLIS / 1000) * 1000)
+    return LoginAccount(
+        id = id,
+        token = token,
+        validForMillis = (expires - now).coerceAtMost(SessionStore.MAX_SESSION_MILLIS / 1000) * 1000,
+        nombre = payload.optNullableString("nombre") ?: userObj.optNullableString("name").orEmpty(),
+        email = payload.optNullableString("email") ?: userObj.optNullableString("email").orEmpty(),
+        numcel = payload.optNullableString("numcel"),
+        patientType = payload.optNullableString("patientType"),
+        canPayAtClinic = payload.optBoolean("canPayAtClinic", false),
+    )
+}
+
+private fun JSONObject.optNullableString(key: String): String? {
+    if (isNull(key)) return null
+    return optString(key).trim().takeIf { it.isNotEmpty() }
 }

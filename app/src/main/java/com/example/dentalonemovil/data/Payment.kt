@@ -4,9 +4,8 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 /**
- * Comprobante de un pago con tarjeta. Guarda una copia de los datos de la cita
+ * Comprobante de un pago confirmado. Guarda una copia de los datos de la cita
  * para que el historial no cambie aunque la cita se modifique después.
- * Solo se guardan los últimos 4 dígitos de la tarjeta.
  */
 data class Payment(
     val id: String,
@@ -15,6 +14,11 @@ data class Payment(
     val appointmentDate: LocalDate,
     val appointmentTime: LocalTime,
     val amount: Double,
-    val cardLast4: String,
     val paidAt: Long,
-)
+    val paymentMethod: String = DEFAULT_METHOD,
+    val preferenceId: String? = null,
+) {
+    companion object {
+        const val DEFAULT_METHOD = "Mercado Pago"
+    }
+}

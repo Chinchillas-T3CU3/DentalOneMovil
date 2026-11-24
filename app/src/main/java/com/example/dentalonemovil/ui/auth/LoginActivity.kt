@@ -53,7 +53,7 @@ class LoginActivity : AppCompatActivity() {
             runOnUiThread {
                 if (isDestroyed || isFinishing) return@runOnUiThread
                 result.onSuccess {
-                    session.start(it.id, it.token, it.email, it.name, it.validForMillis)
+                    session.start(it)
                     openHome()
                 }.onFailure {
                     binding.status.setText(when {

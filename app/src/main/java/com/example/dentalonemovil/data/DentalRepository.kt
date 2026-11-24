@@ -55,30 +55,23 @@ class DentalRepository(
             .toSet()
 
     /**
-     * Envía la nueva cita al backend y la guarda en la caché local.
+     * Envía la nueva cita al backend (POST /api/register/appointment) y la guarda en la caché local.
+     * Lanza [ApiException] si el servidor rechaza la cita (ej. horario ocupado 409 o validación 400).
      */
     fun createAppointment(
         date: LocalDate,
         time: LocalTime,
         service: DentalService,
         reason: String,
+        contactNumber: String? = null,
     ): Appointment {
-        val appointment = try {
-            client.createAppointment(date, time, service, reason)
-        } catch (e: Exception) {
-            android.util.Log.e("DentalOneAPI", "No se pudo guardar la cita en el backend: ${e.message}. Guardando copia local de respaldo.")
-            // Si la llamada al backend no responde, guardamos copia local temporal
-            Appointment(
-                id = UUID.randomUUID().toString(),
-                date = date,
-                time = time,
-                service = service.name,
-                price = service.price,
-                reason = reason,
-                status = AppointmentStatus.PAYMENT_PENDING,
-                doctor = service.doctor,
-            )
-        }
+        val appointment = client.createAppointment(
+            date = date,
+            time = time,
+            service = service,
+            reason = reason,
+            contactNumber = contactNumber,
+        )
         saveAppointments(readAppointments().filter { it.id != appointment.id } + appointment)
         return appointment
     }
@@ -103,47 +96,50 @@ class DentalRepository(
 
     fun payment(id: String): Payment? = readPayments().firstOrNull { it.id == id }
 
-    /** Sincroniza el historial de pagos desde el backend y actualiza la caché local. */
+    /** Sincroniza el historial de pagos desde las citas confirmadas del backend y la caché local. */
     fun syncPayments(): List<Payment> {
-        return try {
-            val remote = paymentClient.getPayments()
-            if (remote.isNotEmpty()) {
-                val current = readPayments().associateBy { it.id }.toMutableMap()
-                remote.forEach { current[it.id] = it }
-                val merged = current.values.toList()
-                savePayments(merged)
-                merged.sortedByDescending { it.paidAt }
-            } else {
-                payments()
+        val syncedAppointments = syncAppointments()
+        val current = readPayments().associateBy { it.appointmentId }.toMutableMap()
+        syncedAppointments
+            .filter { it.status == AppointmentStatus.CONFIRMED }
+            .forEach { appointment ->
+                if (!current.containsKey(appointment.id)) {
+                    current[appointment.id] = buildPaymentFromAppointment(appointment, preferenceId = null)
+                }
             }
-        } catch (_: Exception) {
-            payments()
-        }
+        val merged = current.values.sortedByDescending { it.paidAt }
+        savePayments(merged)
+        return merged
     }
 
-    /** Registra el pago en el backend y con tarjeta, marcando la cita como pagada. */
-    fun payAppointment(appointmentId: String, cardLast4: String): Payment {
-        val appointment = requireNotNull(appointment(appointmentId)) {
-            "No existe la cita $appointmentId"
+    /** Registra o recupera el comprobante de una cita confirmada por Mercado Pago. */
+    fun recordMercadoPagoConfirmation(
+        appointment: Appointment,
+        preferenceId: String? = null,
+    ): Payment {
+        val existing = readPayments().firstOrNull { it.appointmentId == appointment.id }
+        val payment = existing ?: buildPaymentFromAppointment(appointment, preferenceId)
+        if (existing == null) {
+            savePayments(readPayments() + payment)
         }
-        val payment = try {
-            paymentClient.recordPayment(appointment, cardLast4)
-        } catch (_: Exception) {
-            Payment(
-                id = "DO-" + UUID.randomUUID().toString().take(8).uppercase(),
-                appointmentId = appointment.id,
-                concept = appointment.service,
-                appointmentDate = appointment.date,
-                appointmentTime = appointment.time,
-                amount = appointment.price,
-                cardLast4 = cardLast4,
-                paidAt = System.currentTimeMillis(),
-            )
-        }
-        savePayments(readPayments().filter { it.id != payment.id } + payment)
-        updateStatus(appointmentId, AppointmentStatus.CONFIRMED)
+        updateStatus(appointment.id, AppointmentStatus.CONFIRMED)
         return payment
     }
+
+    private fun buildPaymentFromAppointment(
+        appointment: Appointment,
+        preferenceId: String?,
+    ): Payment = Payment(
+        id = "MP-" + appointment.id.takeLast(8).uppercase(),
+        appointmentId = appointment.id,
+        concept = appointment.service,
+        appointmentDate = appointment.date,
+        appointmentTime = appointment.time,
+        amount = appointment.amountExpected.takeIf { it > 0.0 } ?: appointment.price,
+        paidAt = System.currentTimeMillis(),
+        paymentMethod = Payment.DEFAULT_METHOD,
+        preferenceId = preferenceId,
+    )
 
     // ===== Lectura / escritura en JSON =====
 
@@ -212,8 +208,9 @@ class DentalRepository(
         .put("appointmentDate", appointmentDate.toString())
         .put("appointmentTime", appointmentTime.toString())
         .put("amount", amount)
-        .put("cardLast4", cardLast4)
         .put("paidAt", paidAt)
+        .put("paymentMethod", paymentMethod)
+        .apply { if (preferenceId != null) put("preferenceId", preferenceId) }
 
     private fun JSONObject.toPayment() = Payment(
         id = getString("id"),
@@ -222,8 +219,9 @@ class DentalRepository(
         appointmentDate = LocalDate.parse(getString("appointmentDate")),
         appointmentTime = LocalTime.parse(getString("appointmentTime")),
         amount = getDouble("amount"),
-        cardLast4 = getString("cardLast4"),
         paidAt = getLong("paidAt"),
+        paymentMethod = optString("paymentMethod").ifBlank { Payment.DEFAULT_METHOD },
+        preferenceId = if (isNull("preferenceId")) null else optString("preferenceId").takeIf { it.isNotBlank() },
     )
 
     private companion object {

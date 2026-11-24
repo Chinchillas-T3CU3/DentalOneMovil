@@ -6,10 +6,12 @@ import com.example.dentalonemovil.ui.auth.ProtectedActivity
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import com.example.dentalonemovil.R
+import com.example.dentalonemovil.data.ApiException
 import com.example.dentalonemovil.data.Appointment
 import com.example.dentalonemovil.data.Clinic
 import com.example.dentalonemovil.data.DentalService
 import com.example.dentalonemovil.data.DentalRepository
+import com.example.dentalonemovil.data.auth.session
 import com.example.dentalonemovil.databinding.ActivityNewAppointmentBinding
 import com.example.dentalonemovil.ui.applySystemBarsPadding
 import com.example.dentalonemovil.ui.enableLightEdgeToEdge
@@ -22,6 +24,7 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.datepicker.CalendarConstraints
 import com.google.android.material.datepicker.DateValidatorPointForward
 import com.google.android.material.datepicker.MaterialDatePicker
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -65,6 +68,8 @@ class NewAppointmentActivity : ProtectedActivity() {
             if (selectedTime != null) binding.timeError.isVisible = false
         }
         binding.reasonInput.doAfterTextChanged { binding.reasonLayout.error = null }
+        binding.contactPhoneGroup.isVisible = session.numcel().isNullOrBlank()
+        binding.contactPhoneInput.doAfterTextChanged { binding.contactPhoneLayout.error = null }
         binding.confirmButton.setOnClickListener { schedule() }
 
         renderDate()
@@ -194,33 +199,49 @@ class NewAppointmentActivity : ProtectedActivity() {
         val reason = binding.reasonInput.text?.toString()?.trim().orEmpty()
         val reasonIsValid = reason.length >= MIN_REASON_LENGTH
 
+        val needsPhone = session.numcel().isNullOrBlank()
+        val contactPhone = if (needsPhone) {
+            binding.contactPhoneInput.text?.toString()?.trim().orEmpty()
+        } else {
+            session.numcel().orEmpty()
+        }
+        val phoneDigits = contactPhone.filter(Char::isDigit)
+        val phoneIsValid = !needsPhone || phoneDigits.length >= MIN_PHONE_DIGITS
+
         binding.serviceLayout.error = if (service == null) getString(R.string.error_service) else null
         binding.dateLayout.error = if (date == null) getString(R.string.error_date) else null
         binding.timeError.isVisible = date != null && time == null
         binding.reasonLayout.error = if (reasonIsValid) null else getString(R.string.error_reason)
-        if (service == null || date == null || time == null || !reasonIsValid) return
+        binding.contactPhoneLayout.error = if (phoneIsValid) null else getString(R.string.error_contact_phone)
+        if (service == null || date == null || time == null || !reasonIsValid || !phoneIsValid) return
 
-        // 👈 CAMBIO: validar que el tratamiento exista en el backend antes de enviar.
-        //    El backend compara `reason` con === contra su lista TREATMENTS.
-        /*if (service.name !in BACKEND_TREATMENT_REASONS) {
-            binding.serviceLayout.error = getString(R.string.error_service_backend)
-            return
-        }*/
+        if (needsPhone) {
+            session.updateNumcel(contactPhone)
+        }
 
         isSubmitting = true
         binding.confirmButton.isEnabled = false
 
         executor.execute {
-            // 👈 CAMBIO: ahora `reason` es el texto libre del usuario (notes),
-            //    y `service.name` se usa internamente como reason del backend.
-            //    Ver DentalRepository.createAppointment para el mapeo del body.
-            val appointment = repository.createAppointment(date, time, service, reason)
+            val result = runCatching {
+                repository.createAppointment(date, time, service, reason, contactPhone)
+            }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 isSubmitting = false
                 binding.confirmButton.isEnabled = true
-                createdAppointmentId = appointment.id
-                showConfirmation(appointment)
+                result.onSuccess { appointment ->
+                    createdAppointmentId = appointment.id
+                    showConfirmation(appointment)
+                }.onFailure { error ->
+                    val message = (error as? ApiException)?.serverMessage
+                        ?: getString(R.string.appointment_save_error_generic)
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.appointment_save_error_title)
+                        .setMessage(message)
+                        .setPositiveButton(R.string.done, null)
+                        .show()
+                }
             }
         }
     }
@@ -252,6 +273,7 @@ class NewAppointmentActivity : ProtectedActivity() {
 
     private companion object {
         const val MIN_REASON_LENGTH = 5
+        const val MIN_PHONE_DIGITS = 7
         const val DATE_PICKER_TAG = "date_picker"
         const val STATE_SERVICE = "service"
         const val STATE_DATE = "date"

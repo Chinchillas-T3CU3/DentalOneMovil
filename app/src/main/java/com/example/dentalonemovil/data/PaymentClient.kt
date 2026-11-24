@@ -256,8 +256,8 @@ class PaymentClient(
             appointmentDate = date,
             appointmentTime = time,
             amount = target.optDouble("amount", fallbackAmount),
-            cardLast4 = target.optString("cardLast4", fallbackCardLast4),
             paidAt = target.optLong("paidAt", fallbackPaidAt),
+            paymentMethod = target.optString("paymentMethod").ifBlank { Payment.DEFAULT_METHOD },
         )
     }
 

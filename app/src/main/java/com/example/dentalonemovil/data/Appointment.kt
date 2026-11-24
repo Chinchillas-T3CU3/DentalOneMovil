@@ -33,27 +33,26 @@ enum class PaymentMode(val apiValue: String) {
 }
 
 /**
- * Estados de una cita. [apiValue] es el mismo texto que usa el backend del web.
+ * Estados de una cita. [apiValue] coincide exactamente con el enum del backend.
  */
 enum class AppointmentStatus(val apiValue: String) {
-    PAYMENT_PENDING("Scheduled"),
+    SCHEDULED("Scheduled"),
+    PAYMENT_PENDING("Payment_Pending"),
+    PAYMENT_FAILED("Payment_Failed"),
     PENDING_CLINIC_PAYMENT("Pending_Clinic_Payment"),
     CONFIRMED("Confirmed"),
     COMPLETED("Completed"),
     CANCELED("Canceled");
 
-    /** Solo las citas sin pagar se pueden pagar o cancelar. */
+    /** Solo las citas sin pagar se pueden pagar o reintentar. */
     val isAwaitingPayment: Boolean
-        get() = this == PAYMENT_PENDING || this == PENDING_CLINIC_PAYMENT
+        get() = this == SCHEDULED ||
+            this == PAYMENT_PENDING ||
+            this == PAYMENT_FAILED ||
+            this == PENDING_CLINIC_PAYMENT
 
     companion object {
-        fun fromApi(value: String?): AppointmentStatus = when (value) {
-            "Scheduled", "Payment_Pending" -> PAYMENT_PENDING
-            "Pending_Clinic_Payment" -> PENDING_CLINIC_PAYMENT
-            "Confirmed" -> CONFIRMED
-            "Completed" -> COMPLETED
-            "Canceled" -> CANCELED
-            else -> PAYMENT_PENDING
-        }
+        fun fromApi(value: String?): AppointmentStatus =
+            entries.firstOrNull { it.apiValue == value } ?: SCHEDULED
     }
 }

@@ -1,6 +1,7 @@
 package com.example.dentalonemovil.data
 
 import android.util.Log
+import com.example.dentalonemovil.BuildConfig
 import com.example.dentalonemovil.data.auth.session
 import org.json.JSONArray
 import org.json.JSONObject
@@ -10,6 +11,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.util.Locale
 import java.util.UUID
 import javax.net.ssl.HttpsURLConnection
 
@@ -18,7 +20,7 @@ import javax.net.ssl.HttpsURLConnection
  * alineado con el esquema del sitio web de Dental One.
  */
 class AppointmentClient(
-    private val baseUrl: String = DEFAULT_BASE_URL
+    private val baseUrl: String = BuildConfig.API_BASE_URL.trimEnd('/')
 ) {
 
     /**
@@ -30,35 +32,33 @@ class AppointmentClient(
         time: LocalTime,
         service: DentalService,
         reason: String,
+        contactNumber: String? = null,
         paymentMode: PaymentMode = PaymentMode.FULL,
     ): Appointment {
         val accountId = session.accountId()
         val token = session.token()
-        val userEmail = session.email()?.ifEmpty { "paciente@dentalone.com" } ?: "paciente@dentalone.com"
-        val userName = session.patientName()?.ifEmpty { "Paciente Dental One" } ?: "Paciente Dental One"
-        val hourFormatted = String.format("%02d:%02d", time.hour, time.minute)
-        val dateFormatted = date.toString()
-
-        val jsonBody = JSONObject().apply {
-            put("dateTime", "${dateFormatted}T00:00:00.000Z")
-            put("hour", hourFormatted)
-            put("durationMinutes", service.durationMinutes)
-            put("patientName", userName)
-            put("patientId", accountId.orEmpty())
-            put("contactNumber", DEFAULT_CONTACT_NUMBER) // TODO: usar el teléfono real de la sesión
-            put("email", userEmail)
-            put("reason", service.name)
-            put("providerName", service.doctor)
-            put("status", "Scheduled")
-            put("notes", reason)
-            put("price", service.price)
-            put("paymentMode", paymentMode.apiValue)
-            put("amountExpected", paymentMode.amountFor(service.price))
+        val resolvedContact = contactNumber?.trim()?.takeIf { it.isNotEmpty() }
+            ?: session.numcel()?.trim()?.takeIf { it.isNotEmpty() }
+        require(!resolvedContact.isNullOrBlank()) {
+            "El teléfono de contacto es obligatorio para agendar la cita."
         }
+        val userEmail = session.email()?.trim()?.takeIf { it.isNotEmpty() } ?: "paciente@dentalone.com"
+        val userName = session.patientName()?.trim()?.takeIf { it.length >= 2 } ?: "Paciente Dental One"
 
-        val responseString = executePostWithFallback(
-            primaryPath = "/api/register/appointment",
-            fallbackPath = "/api/user/appointment",
+        val jsonBody = buildCreateAppointmentPayload(
+            date = date,
+            time = time,
+            service = service,
+            notes = reason,
+            patientName = userName,
+            patientId = accountId.orEmpty(),
+            contactNumber = resolvedContact,
+            email = userEmail,
+            paymentMode = paymentMode,
+        )
+
+        val responseString = executePost(
+            path = "/api/register/appointment",
             body = jsonBody,
             token = token
         )
@@ -75,7 +75,7 @@ class AppointmentClient(
     }
 
     /**
-     * Obtiene las citas del usuario desde el backend.
+     * Obtiene las citas del usuario desde el backend (GET /api/user/appointment).
      */
     fun getAppointments(): List<Appointment> {
         val token = session.token()
@@ -86,21 +86,16 @@ class AppointmentClient(
 
         return try {
             val responseString = executeGetWithFallback(
-                paths = listOf(
-                    "/api/user/appointment",
-                    "/api/user/appointments",
-                    "/api/appointments?userId=$accountId",
-                    "/api/appointments"
-                ),
+                paths = listOf("/api/user/appointment"),
                 token = token
             ) ?: run {
-                Log.e(TAG, "getAppointments: ninguna ruta respondió con éxito")
+                Log.e(TAG, "getAppointments: GET /api/user/appointment no respondió con éxito")
                 return emptyList()
             }
 
             parseAppointmentsList(responseString)
         } catch (e: Exception) {
-            Log.e(TAG, "Error en getAppointments: ${e.message}")
+            Log.e(TAG, "Error en getAppointments ($accountId): ${e.message}")
             emptyList()
         }
     }
@@ -254,7 +249,11 @@ class AppointmentClient(
             if (responseCode !in 200..299) {
                 val errorMsg = connection.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
                 Log.e(TAG, "<<< ERROR HTTP $responseCode en $path: $errorMsg")
-                throw ApiException("Error HTTP $responseCode en $path: $errorMsg", responseCode)
+                throw ApiException(
+                    message = "Error HTTP $responseCode en $path: $errorMsg",
+                    code = responseCode,
+                    serverMessage = extractErrorMessage(errorMsg),
+                )
             }
 
             val responseText = readResponseBody(connection)
@@ -308,7 +307,7 @@ class AppointmentClient(
         return output.toString(Charsets.UTF_8.name())
     }
 
-    private fun parseAppointment(
+    internal fun parseAppointment(
         json: JSONObject,
         fallbackDate: LocalDate? = null,
         fallbackTime: LocalTime? = null,
@@ -374,14 +373,23 @@ class AppointmentClient(
             target.optString("status")
         }
 
-        val price = target.optDouble("price", fallbackPrice)
+        val catalogPrice = DentalCatalog.treatments
+            .firstOrNull { it.name.equals(serviceName, ignoreCase = true) }
+            ?.price
+        val rawPrice = target.optDouble("price", Double.NaN)
+        val price = when {
+            !rawPrice.isNaN() && rawPrice > 0.0 -> rawPrice
+            fallbackPrice > 0.0 -> fallbackPrice
+            catalogPrice != null -> catalogPrice
+            else -> 0.0
+        }
 
         val notes = target.optString("_notes").ifEmpty {
             target.optString("notes", fallbackReason)
         }
 
         val amountExpected = target.optDouble("amountExpected", price)
-            .takeIf { !it.isNaN() } ?: price
+            .takeIf { !it.isNaN() && it > 0.0 } ?: price
 
         return Appointment(
             id = id,
@@ -398,7 +406,7 @@ class AppointmentClient(
         )
     }
 
-    private fun parseAppointmentsList(responseText: String): List<Appointment> {
+    internal fun parseAppointmentsList(responseText: String): List<Appointment> {
         val trimmed = responseText.trim()
         val array = if (trimmed.startsWith("[")) {
             JSONArray(trimmed)
@@ -421,10 +429,51 @@ class AppointmentClient(
     }
 
     companion object {
-        const val DEFAULT_BASE_URL = "https://fp-seminario-sc-i-and-ii.onrender.com"
         private const val TAG = "DentalOneAPI"
-        private const val DEFAULT_CONTACT_NUMBER = "4494940008"
+
+        internal fun buildCreateAppointmentPayload(
+            date: LocalDate,
+            time: LocalTime,
+            service: DentalService,
+            notes: String,
+            patientName: String,
+            patientId: String,
+            contactNumber: String,
+            email: String,
+            paymentMode: PaymentMode = PaymentMode.FULL,
+            status: AppointmentStatus = AppointmentStatus.SCHEDULED,
+        ): JSONObject {
+            val hourFormatted = String.format(Locale.US, "%02d:%02d", time.hour, time.minute)
+            return JSONObject().apply {
+                put("dateTime", date.toString())
+                put("hour", hourFormatted)
+                put("durationMinutes", service.durationMinutes)
+                put("patientName", patientName)
+                put("patientId", patientId)
+                put("contactNumber", contactNumber)
+                put("email", email)
+                put("reason", service.name)
+                put("providerName", service.doctor)
+                put("status", status.apiValue)
+                put("notes", notes)
+                put("price", service.price)
+                put("paymentMode", paymentMode.apiValue)
+                put("amountExpected", paymentMode.amountFor(service.price))
+            }
+        }
+
+        internal fun extractErrorMessage(errorBody: String): String? {
+            if (errorBody.isBlank()) return null
+            return runCatching {
+                val json = JSONObject(errorBody)
+                json.optString("msg").trim().takeIf { it.isNotEmpty() }
+            }.getOrNull()
+        }
     }
 }
 
-class ApiException(message: String, val code: Int) : Exception(message)
+class ApiException(
+    message: String,
+    val code: Int,
+    val serverMessage: String? = null,
+) : Exception(message)

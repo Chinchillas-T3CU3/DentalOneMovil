@@ -39,7 +39,7 @@ class PaymentAdapter : ListAdapter<Payment, PaymentAdapter.ViewHolder>(PaymentDi
             binding.details.text = context.getString(
                 R.string.payment_details,
                 payment.paidAt.toTimestampText(),
-                payment.cardLast4,
+                payment.paymentMethod,
             )
             binding.folio.text = context.getString(R.string.payment_folio, payment.id)
         }

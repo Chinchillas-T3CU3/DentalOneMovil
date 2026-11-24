@@ -50,7 +50,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:textAppearance="@style/TextAppearance.DentalOne.Small"
-            tools:text="Pagado el 9 nov 2026, 18:05 · Tarjeta •••• 4242" />
+            tools:text="Pagado el 9 nov 2026, 18:05 · Mercado Pago" />
 
         <TextView
             android:id="@+id/folio"
